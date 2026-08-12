@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Hisab App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    .app {
+      max-width: 500px;
+      margin: auto;
+      min-height: 100vh;
+      background: white;
+    }
+
+    header {
+      background: #1769aa;
+      color: white;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 27px;
+      margin-bottom: 5px;
+    }
+
+    header p {
+      font-size: 14px;
+      opacity: .9;
+    }
+
+    .balance {
+      margin: 18px;
+      padding: 22px;
+      border-radius: 18px;
+      background: #eef7ff;
+      text-align: center;
+    }
+
+    .balance small {
+      color: #666;
+      font-size: 15px;
+    }
+
+    .balance h2 {
+      font-size: 34px;
+      margin-top: 8px;
+      color: #1769aa;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 18px;
+    }
+
+    .box {
+      padding: 17px;
+      border-radius: 15px;
+      text-align: center;
+      color: white;
+    }
+
+    .income {
+      background: #16a34a;
+    }
+
+    .expense {
+      background: #dc2626;
+    }
+
+    .box p {
+      font-size: 14px;
+      margin-bottom: 7px;
+    }
+
+    .box h3 {
+      font-size: 23px;
+    }
+
+    .form {
+      margin: 20px 18px;
+      padding: 18px;
+      background: #f8fafc;
+      border-radius: 16px;
+      border: 1px solid #ddd;
+    }
+
+    .form h2 {
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 13px;
+      margin-bottom: 11px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    button {
+      background: #1769aa;
+      color: white;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(.98);
+    }
+
+    .history {
+      padding: 0 18px 30px;
+    }
+
+    .history h2 {
+      margin-bottom: 12px;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px;
+      margin-bottom: 9px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .item-left strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .item-left small {
+      color: #777;
+    }
+
+    .amount {
+      font-weight: bold;
+      font-size: 17px;
+    }
+
+    .amount.in {
+      color: #16a34a;
+    }
+
+    .amount.out {
+      color: #dc2626;
+    }
+
+    .delete {
+      width: auto;
+      padding: 7px 10px;
+      margin: 5px 0 0 8px;
+      background: #ef4444;
+      font-size: 12px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #888;
+      padding: 25px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 15px;
+      color: #888;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <header>
+    <h1>💰 Daily Hisab</h1>
+    <p>তোমার দৈনন্দিন আয়-ব্যয়ের হিসাব</p>
+  </header>
+
+  <div class="balance">
+    <small>বর্তমান ব্যালেন্স</small>
+    <h2 id="balance">৳ 0</h2>
+  </div>
+
+  <div class="summary">
+
+    <div class="box income">
+      <p>মোট আয়</p>
+      <h3 id="income">৳ 0</h3>
+    </div>
+
+    <div class="box expense">
+      <p>মোট খরচ</p>
+      <h3 id="expense">৳ 0</h3>
+    </div>
+
+  </div>
+
+  <div class="form">
+
+    <h2>➕ নতুন হিসাব</h2>
+
+    <input
+      type="text"
+      id="title"
+      placeholder="কিসের হিসাব? যেমন: বেতন, খাবার"
+    >
+
+    <input
+      type="number"
+      id="amount"
+      placeholder="টাকার পরিমাণ"
+      min="0"
+    >
+
+    <select id="type">
+      <option value="income">আয়</option>
+      <option value="expense">খরচ</option>
+    </select>
+
+    <input
+      type="date"
+      id="date"
+    >
+
+    <button onclick="addTransaction()">
+      হিসাব যোগ করুন
+    </button>
+
+  </div>
+
+  <div class="history">
+
+    <h2>📋 হিসাবের তালিকা</h2>
+
+    <div id="list"></div>
+
+  </div>
+
+  <footer>
+    Daily Hisab App © 2026
+  </footer>
+
+</div>
+
+<script>
+
+  let transactions =
+    JSON.parse(localStorage.getItem("transactions")) || [];
+
+  document.getElementById("date").value =
+    new Date().toISOString().split("T")[0];
+
+  function saveData() {
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify(transactions)
+    );
+  }
+
+  function addTransaction() {
+
+    const title =
+      document.getElementById("title").value.trim();
+
+    const amount =
+      Number(document.getElementById("amount").value);
+
+    const type =
+      document.getElementById("type").value;
+
+    const date =
+      document.getElementById("date").value;
+
+    if (!title || !amount || amount <= 0 || !date) {
+      alert("সব তথ্য সঠিকভাবে পূরণ করুন।");
+      return;
+    }
+
+    const transaction = {
+      id: Date.now(),
+      title: title,
+      amount: amount,
+      type: type,
+      date: date
+    };
+
+    transactions.unshift(transaction);
+
+    saveData();
+
+    document.getElementById("title").value = "";
+    document.getElementById("amount").value = "";
+
+    updateApp();
+  }
+
+  function deleteTransaction(id) {
+
+    if (!confirm("এই হিসাবটি মুছে ফেলতে চান?")) {
+      return;
+    }
+
+    transactions =
+      transactions.filter(item => item.id !== id);
+
+    saveData();
+
+    updateApp();
+  }
+
+  function updateApp() {
+
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    transactions.forEach(item => {
+
+      if (item.type === "income") {
+        totalIncome += item.amount;
+      } else {
+        totalExpense += item.amount;
+      }
+
+    });
+
+    const balance =
+      totalIncome - totalExpense;
+
+    document.getElementById("income").innerText =
+      "৳ " + totalIncome.toLocaleString("bn-BD");
+
+    document.getElementById("expense").innerText =
+      "৳ " + totalExpense.toLocaleString("bn-BD");
+
+    document.getElementById("balance").innerText =
+      "৳ " + balance.toLocaleString("bn-BD");
+
+    const list =
+      document.getElementById("list");
+
+    if (transactions.length === 0) {
+
+      list.innerHTML =
+        '<div class="empty">এখনও কোনো হিসাব যোগ করা হয়নি।</div>';
+
+      return;
+    }
+
+    list.innerHTML = "";
+
+    transactions.forEach(item => {
+
+      const div =
+        document.createElement("div");
+
+      div.className = "item";
+
+      const sign =
+        item.type === "income" ? "+" : "-";
+
+      const className =
+        item.type === "income" ? "in" : "out";
+
+      const typeText =
+        item.type === "income" ? "আয়" : "খরচ";
+
+      div.innerHTML = `
+        <div class="item-left">
+          <strong>${item.title}</strong>
+          <small>${item.date} • ${typeText}</small>
+        </div>
+
+        <div>
+          <span class="amount ${className}">
+            ${sign} ৳ ${item.amount.toLocaleString("bn-BD")}
+          </span>
+
+          <button
+            class="delete"
+            onclick="deleteTransaction(${item.id})">
+            মুছুন
+          </button>
+        </div>
+      `;
+
+      list.appendChild(div);
+
+    });
+
+  }
+
+  updateApp();
+
+</script>
+
+</body>
+  </html>
